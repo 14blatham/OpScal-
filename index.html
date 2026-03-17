@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpsCal — Arsenal FC First Team</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#111318;--bg1:#181c24;--bg2:#1f242f;--bg3:#252b38;
+  --br:#2a3040;--br2:#35404f;
+  --tx0:#e8ecf2;--tx1:#9aa3b0;--tx2:#5c6470;
+  --acc:#4a7fe0;
+  --col-match:#4a7fe0;--col-training:#2db87a;--col-recovery:#d4951a;
+  --col-analysis:#7c5cbf;--col-travel:#1d9e75;--col-rest:#5c6470;--col-intense:#c94040;
+}
+body{background:var(--bg0);color:var(--tx0);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px}
+.shell{display:grid;grid-template-columns:210px 1fr;grid-template-rows:48px 1fr;height:100vh;min-height:700px;position:relative}
+.topbar{grid-column:1/-1;background:var(--bg1);border-bottom:1px solid var(--br);display:flex;align-items:center;padding:0 14px;gap:16px;z-index:30}
+.logo{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--acc);text-transform:uppercase;font-family:'SF Mono',monospace}
+.squad-name{font-size:12px;color:var(--tx1)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tag{font-size:10px;letter-spacing:.07em;padding:3px 8px;border-radius:2px;border:1px solid;text-transform:uppercase;font-family:'SF Mono',monospace}
+.tag.live{border-color:var(--col-training);color:var(--col-training)}
+.tag.wk{border-color:var(--br2);color:var(--tx1)}
+.sidebar{background:var(--bg1);border-right:1px solid var(--br);overflow-y:auto;display:flex;flex-direction:column}
+.s-sec{padding:8px 14px 3px;font-size:10px;letter-spacing:.12em;color:var(--tx2);text-transform:uppercase;font-family:'SF Mono',monospace;margin-top:6px}
+.s-item{display:flex;align-items:center;gap:7px;padding:6px 14px;cursor:pointer;font-size:12px;color:var(--tx1);border-left:2px solid transparent;user-select:none}
+.s-item:hover{background:var(--bg2)}
+.s-item.active{background:var(--bg2);color:var(--tx0);border-left-color:var(--acc)}
+.s-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.s-count{margin-left:auto;font-size:10px;font-family:'SF Mono',monospace;color:var(--tx2)}
+.filter-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:2px;border:1px solid var(--br);font-size:10px;cursor:pointer;margin:2px;color:var(--tx1);background:var(--bg2);user-select:none;transition:all .15s}
+.filter-chip.on{color:var(--tx0)}
+.filter-chip .x{font-size:11px;line-height:1;opacity:.6}
+.filter-chips-area{padding:6px 14px 8px;display:flex;flex-wrap:wrap}
+.main{background:var(--bg0);overflow:auto;display:flex;flex-direction:column}
+.cal-header{display:grid;grid-template-columns:52px repeat(7,1fr);border-bottom:1px solid var(--br);background:var(--bg1);position:sticky;top:0;z-index:10}
+.ch-corner{border-right:1px solid var(--br);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--tx2);font-family:'SF Mono',monospace}
+.ch-cell{padding:8px 0;text-align:center;font-size:10px;letter-spacing:.08em;color:var(--tx2);text-transform:uppercase;font-family:'SF Mono',monospace}
+.ch-cell.today{color:var(--acc)}
+.cal-body{display:grid;grid-template-columns:52px repeat(7,1fr);flex:1}
+.time-cell{height:60px;border-bottom:1px solid var(--br);border-right:1px solid var(--br);padding:3px 5px;display:flex;align-items:flex-start}
+.time-label{font-size:9px;font-family:'SF Mono',monospace;color:var(--tx2)}
+.day-cell{height:60px;border-bottom:1px solid var(--br);border-right:1px solid var(--br);padding:2px;position:relative;transition:background .1s}
+.day-cell:hover{background:rgba(255,255,255,.02)}
+.event{border-radius:2px;padding:3px 6px;font-size:11px;cursor:pointer;border-left:3px solid;line-height:1.3;position:absolute;left:2px;right:2px;overflow:hidden;z-index:2;transition:opacity .15s}
+.event:hover{opacity:.82;z-index:5}
+.event.faded{opacity:.12!important}
+.event-time{font-size:9px;font-family:'SF Mono',monospace;display:block;opacity:.7}
+.event-title{font-weight:500;font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.event-sub{font-size:9px;opacity:.6;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.detail-panel{position:fixed;right:0;top:48px;width:310px;height:calc(100vh - 48px);background:var(--bg1);border-left:1px solid var(--br);overflow-y:auto;transform:translateX(100%);transition:transform .2s;z-index:40}
+.detail-panel.open{transform:translateX(0)}
+.dp-head{padding:12px 14px;border-bottom:1px solid var(--br);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dp-title{font-size:13px;font-weight:500;color:var(--tx0);flex:1}
+.dp-close{color:var(--tx2);cursor:pointer;font-size:18px;line-height:1;padding:0 4px}
+.dp-close:hover{color:var(--tx0)}
+.dp-body{padding:14px}
+.dp-label{font-size:10px;font-family:'SF Mono',monospace;letter-spacing:.08em;color:var(--tx2);text-transform:uppercase;display:block;margin-bottom:4px;margin-top:12px}
+.dp-input{width:100%;background:var(--bg2);border:1px solid var(--br);border-radius:2px;color:var(--tx0);font-size:12px;padding:6px 8px;outline:none;font-family:inherit}
+.dp-input:focus{border-color:var(--br2)}
+.dp-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.color-picker-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.color-swatch{width:22px;height:22px;border-radius:2px;cursor:pointer;border:2px solid transparent;transition:border-color .1s}
+.color-swatch.sel{border-color:#e8ecf2}
+.dp-save{width:100%;margin-top:14px;padding:8px;background:var(--acc);border:none;border-radius:2px;color:#fff;font-size:12px;cursor:pointer;font-weight:500}
+.dp-save:hover{opacity:.88}
+.dp-delete{width:100%;margin-top:6px;padding:8px;background:transparent;border:1px solid var(--br);border-radius:2px;color:var(--tx2);font-size:12px;cursor:pointer}
+.dp-delete:hover{border-color:var(--col-intense);color:var(--col-intense)}
+.int-bar{height:5px;background:var(--bg3);border-radius:2px;margin-top:6px;overflow:hidden}
+.int-fill{height:100%;border-radius:2px}
+.add-btn{display:flex;align-items:center;gap:6px;padding:6px 14px;cursor:pointer;font-size:11px;color:var(--acc);border-top:1px solid var(--br);margin-top:auto}
+.add-btn:hover{background:var(--bg2)}
+select.dp-input option{background:var(--bg2)}
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="topbar">
+  <span class="logo">OPSCAL</span>
+  <span style="color:var(--tx2);font-size:12px">|</span>
+  <span class="squad-name">Arsenal FC — First Team</span>
+  <div class="topbar-right">
+    <span class="tag live">Season active</span>
+    <span class="tag wk">W27 · Mar 10–16</span>
+  </div>
+</div>
+
+<div class="sidebar">
+  <div class="s-sec">Views</div>
+  <div class="s-item active">Week calendar</div>
+  <div class="s-item">Month overview</div>
+  <div class="s-item">Season arc</div>
+  <div class="s-sec">Active filters</div>
+  <div class="filter-chips-area" id="chipArea"></div>
+  <div class="s-sec">Filter by type</div>
+  <div id="typeFilters"></div>
+  <div class="s-sec" style="margin-top:8px">Squad status</div>
+  <div style="padding:8px 14px 12px">
+    <div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;color:var(--tx1)">Full fitness</span><span style="font-size:11px;font-family:'SF Mono',monospace;color:var(--col-training)">21</span></div><div style="height:3px;background:var(--bg3);border-radius:1px"><div style="height:100%;width:84%;background:var(--col-training);border-radius:1px"></div></div></div>
+    <div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;color:var(--tx1)">Monitored</span><span style="font-size:11px;font-family:'SF Mono',monospace;color:var(--col-recovery)">3</span></div><div style="height:3px;background:var(--bg3);border-radius:1px"><div style="height:100%;width:12%;background:var(--col-recovery);border-radius:1px"></div></div></div>
+    <div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;color:var(--tx1)">Unavailable</span><span style="font-size:11px;font-family:'SF Mono',monospace;color:var(--col-intense)">1</span></div><div style="height:3px;background:var(--bg3);border-radius:1px"><div style="height:100%;width:4%;background:var(--col-intense);border-radius:1px"></div></div></div>
+  </div>
+  <div class="add-btn" onclick="openAdd()">
+    <span style="font-size:16px;line-height:1">+</span> Add event
+  </div>
+</div>
+
+<div class="main">
+  <div class="cal-header">
+    <div class="ch-corner">W27</div>
+    <div class="ch-cell">Mon 10</div>
+    <div class="ch-cell">Tue 11</div>
+    <div class="ch-cell">Wed 12</div>
+    <div class="ch-cell">Thu 13</div>
+    <div class="ch-cell">Fri 14</div>
+    <div class="ch-cell">Sat 15</div>
+    <div class="ch-cell today">Sun 16</div>
+  </div>
+  <div class="cal-body" id="calBody"></div>
+</div>
+</div>
+
+<div class="detail-panel" id="dp">
+  <div class="dp-head">
+    <span class="dp-title" id="dpTitle">Event</span>
+    <span class="dp-close" onclick="closePanel()">×</span>
+  </div>
+  <div class="dp-body" id="dpBody"></div>
+</div>
+
+<script>
+const TIMES=['07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00'];
+const DAYS=7;
+const COLORS={match:'#4a7fe0',training:'#2db87a',recovery:'#d4951a',analysis:'#7c5cbf',travel:'#1d9e75',rest:'#5c6470',intense:'#c94040'};
+const COLOR_NAMES={match:'Match',training:'Training',recovery:'Recovery',analysis:'Analysis',travel:'Travel',rest:'Rest',intense:'High load'};
+
+let events=[
+  {id:1,day:0,slot:2,span:1,type:'analysis',title:'Opposition video review',sub:'Chelsea — press triggers & corners',time:'09:00',notes:'Full squad. Focus on Chelsea high press, 2nd balls, corner deliveries. Head analyst leads.',intensity:15,players:26,drills:'—',distance:'—',color:'#7c5cbf'},
+  {id:2,day:0,slot:3,span:2,type:'training',title:'Tactical shape session',sub:'4-3-3 vs 4-2-3-1 press',time:'10:00',notes:'Positional rondos. Press triggers rehearsal. Set pieces (attacking). GPS monitoring.',intensity:65,players:24,drills:6,distance:'8.2km',color:'#2db87a'},
+  {id:3,day:0,slot:6,span:1,type:'recovery',title:'Post-training recovery',sub:'Ice baths + contrast therapy',time:'13:00',notes:'Optional for players under 45 min yesterday. Mandatory for CDM & CB duo.',intensity:15,players:18,drills:'—',distance:'—',color:'#d4951a'},
+  {id:4,day:1,slot:1,span:1,type:'analysis',title:'Self-analysis debrief',sub:'Wolves result — defensive transitions',time:'08:00',notes:'12 clips. Positive: Press recovery rate 87%. Develop: 2nd half compactness.',intensity:10,players:22,drills:'—',distance:'—',color:'#7c5cbf'},
+  {id:5,day:1,slot:3,span:2,type:'intense',title:'High-intensity block',sub:'Sprint circuits + 4v4 SSG',time:'10:00',notes:'HIIT circuits, accelerations, 4v4 under fatigue. Load targets: >24 HI sprints per player.',intensity:90,players:22,drills:8,distance:'11.4km',color:'#c94040'},
+  {id:6,day:1,slot:6,span:1,type:'recovery',title:'Gym activation',sub:'Strength maintenance',time:'13:00',notes:'Non-matchday XI gym rotation. Upper body strength + core stability.',intensity:30,players:14,drills:4,distance:'—',color:'#d4951a'},
+  {id:7,day:2,slot:1,span:1,type:'recovery',title:'Active recovery',sub:'Pool session + mobility',time:'08:00',notes:'Compulsory for players >60 min Sat. Hydrotherapy, individual mobility programmes.',intensity:20,players:20,drills:'—',distance:'2.1km',color:'#d4951a'},
+  {id:8,day:2,slot:3,span:2,type:'training',title:'Finishing patterns',sub:'Attacking combos + crossing',time:'10:00',notes:'Combination play in final third. Overlapping runs from fullbacks. GK distribution work.',intensity:60,players:18,drills:5,distance:'7.6km',color:'#2db87a'},
+  {id:9,day:2,slot:6,span:1,type:'analysis',title:'Set piece prep',sub:'Attacking corners & free kicks',time:'13:00',notes:'Video + whiteboard. 3 new attacking corner routines. Near-post flick, back-post pull-back.',intensity:10,players:26,drills:'—',distance:'—',color:'#7c5cbf'},
+  {id:10,day:3,slot:2,span:2,type:'training',title:'Pre-match shape',sub:'MD-2 light tactical',time:'09:00',notes:'Shape walkthrough at 70% intensity. Press shape vs Chelsea 5-3-2 low block scenario.',intensity:45,players:23,drills:4,distance:'5.8km',color:'#2db87a'},
+  {id:11,day:3,slot:5,span:1,type:'recovery',title:'MD-2 warm-down',sub:'Stretching + press conf',time:'12:00',notes:'Medical checks. Press conference 14:30. Set piece boards remain up in analysis room.',intensity:10,players:26,drills:'—',distance:'—',color:'#d4951a'},
+  {id:12,day:3,slot:7,span:1,type:'rest',title:'Afternoon off',sub:'Players released 15:00',time:'14:00',notes:'Voluntary gym access only. No structured team activity.',intensity:0,players:26,drills:'—',distance:'—',color:'#5c6470'},
+  {id:13,day:4,slot:1,span:1,type:'travel',title:'Depart for London',sub:'Coach 08:30 → Stamford Bridge',time:'08:00',notes:'Pre-match meal at hotel 11:00. Team meeting 13:00. Arrive venue 14:30.',intensity:5,players:25,drills:'—',distance:'—',color:'#1d9e75'},
+  {id:14,day:4,slot:3,span:1,type:'training',title:"Captain's run",sub:"Pitch feel at Stamford Bridge",time:'10:00',notes:'Surface check. Set piece positions marked. GK familiarisation with goal and sightlines.',intensity:20,players:20,drills:2,distance:'2.4km',color:'#2db87a'},
+  {id:15,day:4,slot:5,span:1,type:'analysis',title:'Final video briefing',sub:'Chelsea last 3 matches — key threats',time:'12:00',notes:'Starting XI only. 20 min film. Focus: Palmer movement, Nkunku runs in behind.',intensity:10,players:16,drills:'—',distance:'—',color:'#7c5cbf'},
+  {id:16,day:5,slot:0,span:1,type:'rest',title:'MD-1 rest',sub:'Full day — optional gym 10-12',time:'07:00',notes:'Players on personal time. Gym access permitted but not logged.',intensity:0,players:0,drills:'—',distance:'—',color:'#5c6470'},
+  {id:17,day:5,slot:6,span:1,type:'training',title:'Light activation',sub:'30 min — hotel gym / pitch',time:'13:00',notes:'Optional activation. Starters: mobility + passing circuits only. 20 min max.',intensity:15,players:14,drills:2,distance:'1.8km',color:'#2db87a'},
+  {id:18,day:6,slot:6,span:3,type:'match',title:'Chelsea vs Arsenal',sub:'Premier League · GW29 · KO 16:30',time:'16:30',notes:'Stamford Bridge. Return to Colney approx 22:00. Full debrief video session Mon 09:00.',intensity:100,players:25,drills:'—',distance:'11.8km',color:'#4a7fe0'},
+];
+
+let nextId=100;
+let activeFilters=new Set();
+let editingId=null;
+
+function hexToRgb(hex){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `${r},${g},${b}`;}
+
+function renderAll(){renderFilters();renderChips();renderCalendar();}
+
+function renderFilters(){
+  const el=document.getElementById('typeFilters');el.innerHTML='';
+  Object.keys(COLORS).forEach(type=>{
+    const div=document.createElement('div');
+    div.className='s-item'+(activeFilters.has(type)?' active':'');
+    div.innerHTML=`<span class="s-dot" style="background:${COLORS[type]}"></span>${COLOR_NAMES[type]}<span class="s-count">${events.filter(e=>e.type===type).length}</span>`;
+    div.onclick=()=>toggleFilter(type);
+    el.appendChild(div);
+  });
+}
+
+function renderChips(){
+  const area=document.getElementById('chipArea');area.innerHTML='';
+  if(activeFilters.size===0){area.innerHTML='<span style="font-size:11px;color:var(--tx2);padding:2px 0">No filters active</span>';return;}
+  activeFilters.forEach(type=>{
+    const chip=document.createElement('span');chip.className='filter-chip on';
+    chip.style.borderColor=COLORS[type];chip.style.color=COLORS[type];
+    chip.innerHTML=`<span class="s-dot" style="background:${COLORS[type]}"></span>${COLOR_NAMES[type]}<span class="x" onclick="removeFilter('${type}');event.stopPropagation()"> ×</span>`;
+    chip.onclick=()=>removeFilter(type);
+    area.appendChild(chip);
+  });
+}
+
+function toggleFilter(type){if(activeFilters.has(type))activeFilters.delete(type);else activeFilters.add(type);renderAll();}
+function removeFilter(type){activeFilters.delete(type);renderAll();}
+
+function renderCalendar(){
+  const body=document.getElementById('calBody');body.innerHTML='';
+  const cells={};
+  for(let t=0;t<TIMES.length;t++){
+    const tc=document.createElement('div');tc.className='time-cell';
+    tc.innerHTML=`<span class="time-label">${TIMES[t]}</span>`;
+    body.appendChild(tc);
+    for(let d=0;d<DAYS;d++){
+      const cell=document.createElement('div');cell.className='day-cell';
+      body.appendChild(cell);cells[`${d}_${t}`]=cell;
+    }
+  }
+  events.forEach(ev=>{
+    const cell=cells[`${ev.day}_${ev.slot}`];if(!cell)return;
+    const faded=activeFilters.size>0&&!activeFilters.has(ev.type);
+    const col=ev.color||COLORS[ev.type]||'#5c6470';
+    const rgb=hexToRgb(col);
+    const el=document.createElement('div');
+    el.className='event'+(faded?' faded':'');
+    el.style.cssText=`background:rgba(${rgb},.13);border-left-color:${col};color:${col};top:2px;height:${ev.span*60-4}px`;
+    el.innerHTML=`<span class="event-time">${ev.time}</span><div class="event-title">${ev.title}</div><div class="event-sub">${ev.sub}</div>`;
+    el.onclick=()=>openEdit(ev.id);
+    cell.appendChild(el);
+  });
+}
+
+function openEdit(id){
+  editingId=id;
+  const ev=events.find(e=>e.id===id);
+  document.getElementById('dpTitle').textContent='Edit event';
+  renderPanel(ev);
+  document.getElementById('dp').classList.add('open');
+}
+
+function openAdd(){
+  editingId=null;
+  const blank={id:null,day:0,slot:2,span:1,type:'training',title:'',sub:'',time:'09:00',notes:'',intensity:50,players:20,drills:'—',distance:'—',color:'#2db87a'};
+  document.getElementById('dpTitle').textContent='New event';
+  renderPanel(blank,true);
+  document.getElementById('dp').classList.add('open');
+}
+
+function renderPanel(ev,isNew=false){
+  const col=ev.color||COLORS[ev.type]||'#2db87a';
+  const intCol=ev.intensity>80?'#c94040':ev.intensity>50?'#d4951a':'#2db87a';
+  document.getElementById('dpBody').innerHTML=`
+    <span class="dp-label">Title</span>
+    <input class="dp-input" id="f-title" value="${ev.title}" placeholder="Session title">
+    <span class="dp-label">Subtitle</span>
+    <input class="dp-input" id="f-sub" value="${ev.sub}" placeholder="Short descriptor">
+    <div class="dp-row2" style="margin-top:4px">
+      <div><span class="dp-label">Day</span>
+        <select class="dp-input" id="f-day">
+          ${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,i)=>`<option value="${i}"${ev.day===i?' selected':''}>${d}</option>`).join('')}
+        </select></div>
+      <div><span class="dp-label">Start time</span>
+        <select class="dp-input" id="f-time">
+          ${TIMES.map((t,i)=>`<option value="${i}"${ev.slot===i?' selected':''}>${t}</option>`).join('')}
+        </select></div>
+    </div>
+    <div class="dp-row2" style="margin-top:4px">
+      <div><span class="dp-label">Duration</span>
+        <select class="dp-input" id="f-span">
+          ${[1,2,3,4].map(s=>`<option value="${s}"${ev.span===s?' selected':''}>${s}h</option>`).join('')}
+        </select></div>
+      <div><span class="dp-label">Type</span>
+        <select class="dp-input" id="f-type" onchange="syncColor()">
+          ${Object.keys(COLORS).map(t=>`<option value="${t}"${ev.type===t?' selected':''}>${COLOR_NAMES[t]}</option>`).join('')}
+        </select></div>
+    </div>
+    <span class="dp-label">Colour</span>
+    <div class="color-picker-row" id="colorRow">
+      ${Object.values(COLORS).map(c=>`<div class="color-swatch${c===col?' sel':''}" style="background:${c};border-color:${c===col?'#e8ecf2':c}" data-col="${c}" onclick="pickColor('${c}')"></div>`).join('')}
+      <input type="color" id="customColor" value="${col}" style="width:22px;height:22px;border-radius:2px;border:1px solid #2a3040;cursor:pointer;padding:0" oninput="pickColor(this.value)">
+    </div>
+    <span class="dp-label">Notes</span>
+    <textarea class="dp-input" id="f-notes" rows="3" style="resize:vertical">${ev.notes}</textarea>
+    <div class="dp-row2" style="margin-top:4px">
+      <div><span class="dp-label">Players</span><input class="dp-input" id="f-players" value="${ev.players}"></div>
+      <div><span class="dp-label">Drills</span><input class="dp-input" id="f-drills" value="${ev.drills}"></div>
+    </div>
+    <div class="dp-row2" style="margin-top:4px">
+      <div><span class="dp-label">Avg distance</span><input class="dp-input" id="f-dist" value="${ev.distance}"></div>
+      <div><span class="dp-label">Intensity %</span><input class="dp-input" id="f-int" type="number" min="0" max="100" value="${ev.intensity}" oninput="updateIntBar()"></div>
+    </div>
+    <div style="margin-top:8px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:10px;color:var(--tx2);text-transform:uppercase;letter-spacing:.07em;font-family:'SF Mono',monospace">Load</span>
+        <span id="intPct" style="font-size:10px;font-family:'SF Mono',monospace;color:${intCol}">${ev.intensity}%</span>
+      </div>
+      <div class="int-bar"><div class="int-fill" id="intFill" style="width:${ev.intensity}%;background:${intCol}"></div></div>
+    </div>
+    <button class="dp-save" onclick="saveEvent()">Save changes</button>
+    ${!isNew?`<button class="dp-delete" onclick="deleteEvent()">Delete event</button>`:''}
+  `;
+}
+
+function updateIntBar(){
+  const v=parseInt(document.getElementById('f-int').value)||0;
+  const col=v>80?'#c94040':v>50?'#d4951a':'#2db87a';
+  document.getElementById('intFill').style.cssText=`width:${v}%;background:${col}`;
+  document.getElementById('intPct').textContent=v+'%';
+  document.getElementById('intPct').style.color=col;
+}
+
+function pickColor(hex){
+  document.querySelectorAll('.color-swatch').forEach(s=>{
+    s.classList.toggle('sel',s.dataset.col===hex);
+    s.style.borderColor=s.dataset.col===hex?'#e8ecf2':s.dataset.col;
+  });
+  document.getElementById('customColor').value=hex;
+}
+
+function syncColor(){
+  const type=document.getElementById('f-type').value;
+  pickColor(COLORS[type]);
+}
+
+function saveEvent(){
+  const title=document.getElementById('f-title').value.trim()||'Untitled';
+  const sub=document.getElementById('f-sub').value;
+  const day=parseInt(document.getElementById('f-day').value);
+  const slot=parseInt(document.getElementById('f-time').value);
+  const span=parseInt(document.getElementById('f-span').value);
+  const type=document.getElementById('f-type').value;
+  const notes=document.getElementById('f-notes').value;
+  const players=document.getElementById('f-players').value;
+  const drills=document.getElementById('f-drills').value;
+  const distance=document.getElementById('f-dist').value;
+  const intensity=parseInt(document.getElementById('f-int').value)||0;
+  const color=document.getElementById('customColor').value;
+  const time=TIMES[slot];
+  if(editingId){
+    const idx=events.findIndex(e=>e.id===editingId);
+    events[idx]={...events[idx],title,sub,day,slot,span,type,notes,players,drills,distance,intensity,color,time};
+  } else {
+    events.push({id:nextId++,title,sub,day,slot,span,type,notes,players,drills,distance,intensity,color,time});
+  }
+  closePanel();renderAll();
+}
+
+function deleteEvent(){events=events.filter(e=>e.id!==editingId);closePanel();renderAll();}
+function closePanel(){document.getElementById('dp').classList.remove('open');}
+
+renderAll();
+</script>
+</body>
+</html>
